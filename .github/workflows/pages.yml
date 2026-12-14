@@ -1,0 +1,29 @@
+name: Discover ArySrc demos
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Enable new sites
+        type: boolean
+        default: false
+  schedule:
+    - cron: '27 4 * * *'
+permissions:
+  contents: read
+concurrency: arysrc-pages
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AUTO_ENABLE == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Discover static sites
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "Missing PAGES_TOKEN"; exit 1; }
+          if [ "$APPLY" = true ]; then python3 pages.py --apply; else python3 pages.py; fi
